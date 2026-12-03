@@ -30,7 +30,10 @@ export function createMainWindow(runtimeDir: string) {
             contextIsolation: true,
             nodeIntegration: false
         },
-        icon: path.join(runtimeDir, process.platform === "win32" ? "../assets/icons/icon.ico" : "../assets/icons/icon.png")
+        icon: path.join(
+            runtimeDir,
+            process.platform === "win32" ? "../assets/icons/icon.ico" : "../assets/icons/icon.png"
+        )
     });
 
     win.webContents.setWindowOpenHandler(({ url }) => {

@@ -15,8 +15,13 @@ import {
 } from "../../rendering/pdf/renderer.js";
 import { PdfState } from "../../rendering/pdf/state.js";
 import type { FileResponse } from "../../types/types.d.ts";
-import type { DocumentType, StoredViewerState } from "../../viewer/state.js";
-import { getLastDocumentPath, setLastDocumentPath, readViewerState } from "../../viewer/state.js";
+import {
+    getLastDocumentPath,
+    setLastDocumentPath,
+    readViewerState,
+    type DocumentType,
+    type StoredViewerState
+} from "../../viewer/state.js";
 import { DOM, setSidebarTab, toggleSidebar } from "../core/dom.js";
 
 interface ActiveDocument {
