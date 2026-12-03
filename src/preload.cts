@@ -13,11 +13,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
         ipcRenderer.on("file-updated", (_event: IpcRendererEvent, data: any) => callback(data)),
     onFileUnavailable: (callback: (path: string) => void) =>
         ipcRenderer.on("file-unavailable", (_event: IpcRendererEvent, path: string) => callback(path)),
-    openExternal: (url: string) => ipcRenderer.invoke("shell:open-external", url),
-    minimize: () => ipcRenderer.send("window:minimize"),
-    toggleMaximize: () => ipcRenderer.send("window:toggle-maximize"),
-    closeWindow: () => ipcRenderer.send("window:close"),
-    getWindowState: () => ipcRenderer.invoke("window:get-state"),
-    onWindowState: (callback: (state: { maximized: boolean }) => void) =>
-        ipcRenderer.on("window:state", (_event: IpcRendererEvent, state: { maximized: boolean }) => callback(state))
+    openExternal: (url: string) => ipcRenderer.invoke("shell:open-external", url)
 });

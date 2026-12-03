@@ -8,7 +8,7 @@ import { installPdfMagnifier } from "../../rendering/pdf/magnifier.js";
 import { initSearch } from "../../rendering/search/controller.js";
 import { initDOM, initSidebarResizer } from "../core/dom.js";
 import { initKeybinds } from "../keyboard/keybinds.js";
-import { initWindowChrome } from "../window/chrome.js";
+import { initDocumentTitle } from "../window/documentTitle.js";
 
 export async function startApplication() {
     const root = document.getElementById("application-root");
@@ -18,7 +18,7 @@ export async function startApplication() {
     initSidebarResizer();
     initKeybinds();
     initSearch();
-    initWindowChrome();
+    initDocumentTitle();
     initColorSchemes();
     installPdfMagnifier();
 

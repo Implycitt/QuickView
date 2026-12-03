@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { dialog, ipcMain, shell } from "electron";
 
 import fs from "node:fs";
 import path from "node:path";
@@ -59,23 +59,6 @@ export function registerIpcHandlers(launchPath: string | null) {
         if (canceled || filePaths.length === 0) return null;
 
         return readAndWatchDocument(filePaths[0], event.sender);
-    });
-
-    ipcMain.on("window:minimize", event => {
-        BrowserWindow.fromWebContents(event.sender)?.minimize();
-    });
-    ipcMain.on("window:toggle-maximize", event => {
-        const target = BrowserWindow.fromWebContents(event.sender);
-        if (!target) return;
-        if (target.isMaximized()) target.unmaximize();
-        else target.maximize();
-    });
-    ipcMain.on("window:close", event => {
-        BrowserWindow.fromWebContents(event.sender)?.close();
-    });
-    ipcMain.handle("window:get-state", event => {
-        const target = BrowserWindow.fromWebContents(event.sender);
-        return { maximized: target?.isMaximized() ?? false };
     });
 
     ipcMain.handle("shell:open-external", async (_event, rawUrl: string) => {

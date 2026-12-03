@@ -1,11 +1,16 @@
 import fs from "node:fs";
+import path from "node:path";
+
+const RELOAD_DEBOUNCE_MS = 200;
+const FALLBACK_POLL_MS = 2_000;
 
 interface ActiveWatcher {
     sender: Electron.WebContents;
-    listener: (curr: fs.Stats, prev: fs.Stats) => void;
     debounceTimer: ReturnType<typeof setTimeout> | null;
     revision: number;
     latestStats: fs.Stats | null;
+    directoryWatcher: fs.FSWatcher | null;
+    fallbackListener: ((curr: fs.Stats, prev: fs.Stats) => void) | null;
     destroyedListener: () => void;
 }
 
@@ -18,7 +23,8 @@ function stopActiveWatcher() {
     activeWatcher = null;
     const watchedPath = activeWatchedPath;
     activeWatchedPath = null;
-    if (watchedPath) fs.unwatchFile(watchedPath, watcher.listener);
+    watcher.directoryWatcher?.close();
+    if (watchedPath && watcher.fallbackListener) fs.unwatchFile(watchedPath, watcher.fallbackListener);
     if (watcher.debounceTimer) clearTimeout(watcher.debounceTimer);
     watcher.sender.removeListener("destroyed", watcher.destroyedListener);
 }
@@ -38,10 +44,11 @@ export function watchDocument(targetPath: string, sender: Electron.WebContents, 
     activeWatchedPath = targetPath;
     const watcher: ActiveWatcher = {
         sender,
-        listener: () => {},
         debounceTimer: null,
         revision: 0,
         latestStats: null,
+        directoryWatcher: null,
+        fallbackListener: null,
         destroyedListener: () => {}
     };
 
@@ -82,20 +89,47 @@ export function watchDocument(targetPath: string, sender: Electron.WebContents, 
                 }
                 console.error("[Main] Error re-reading file on update:", error);
             }
-        }, 200);
+        }, RELOAD_DEBOUNCE_MS);
     };
 
-    watcher.listener = (curr, prev) => {
-        if (sameFileVersion(curr, prev) || sender.isDestroyed()) return;
-        watcher.latestStats = curr;
+    const notifyChange = () => {
+        if (activeWatcher !== watcher || sender.isDestroyed()) return;
         watcher.revision++;
         scheduleReload();
     };
+
+    function startFallbackPolling() {
+        if (activeWatcher !== watcher || watcher.fallbackListener) return;
+        watcher.directoryWatcher?.close();
+        watcher.directoryWatcher = null;
+        watcher.fallbackListener = (curr, prev) => {
+            if (sameFileVersion(curr, prev)) return;
+            watcher.latestStats = curr;
+            notifyChange();
+        };
+        fs.watchFile(targetPath, { interval: FALLBACK_POLL_MS }, watcher.fallbackListener);
+    }
+
+    const targetName = path.basename(targetPath);
+    const handleEvent = (_eventType: string, filename: string | null) => {
+        if (filename && path.basename(filename) !== targetName) return;
+        notifyChange();
+    };
+
+    try {
+        watcher.directoryWatcher = fs.watch(path.dirname(targetPath), { persistent: false }, handleEvent);
+        watcher.directoryWatcher.on("error", error => {
+            console.error("[Main] Document watcher failed, falling back to polling:", error);
+            startFallbackPolling();
+        });
+    } catch (error) {
+        console.error("[Main] Could not watch the document's directory, falling back to polling:", error);
+        startFallbackPolling();
+    }
 
     watcher.destroyedListener = () => {
         if (activeWatcher === watcher) stopActiveWatcher();
     };
     activeWatcher = watcher;
     sender.once("destroyed", watcher.destroyedListener);
-    fs.watchFile(targetPath, { interval: 100 }, watcher.listener);
 }
